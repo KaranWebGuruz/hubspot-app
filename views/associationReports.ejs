@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Association Reports</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; min-height: 100vh; color: #1a1a1a; }
+    nav { background:#fff; border-bottom:1px solid #eee; padding:0 32px; height:56px; display:flex; align-items:center; justify-content:space-between; }
+    .nav-logo { font-size:16px; font-weight:600; }
+    .nav-links { display:flex; gap:20px; align-items:center; }
+    .nav-links a { font-size:13px; color:#6366f1; text-decoration:none; }
+    .nav-links a:hover { text-decoration:underline; }
+    main { max-width:1200px; margin:32px auto; padding:0 20px 32px; }
+    h1 { font-size:22px; margin-bottom:6px; }
+    .sub { font-size:14px; color:#777; margin-bottom:20px; }
+    .card { background:#fff; border:1px solid #eee; border-radius:12px; padding:24px; margin-bottom:20px; }
+    .card-title { font-size:15px; font-weight:600; margin-bottom:16px; }
+    .filters { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
+    .field { display:flex; flex-direction:column; gap:6px; }
+    label { font-size:12px; font-weight:600; color:#555; text-transform:uppercase; letter-spacing:0.03em; }
+    input, select { padding:10px 12px; border:1.5px solid #e5e5e5; border-radius:8px; font-size:14px; background:#fafafa; }
+    .btn-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; padding:10px 16px; border-radius:8px; border:none; text-decoration:none; cursor:pointer; font-size:14px; font-weight:500; }
+    .btn-primary { background:#6366f1; color:#fff; }
+    .btn-secondary { background:#f3f4f6; color:#374151; }
+    .summary { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; }
+    .metric { background:#fafafa; border:1px solid #eee; border-radius:10px; padding:16px; }
+    .metric-value { font-size:28px; font-weight:700; margin-bottom:4px; }
+    .metric-label { font-size:12px; color:#888; }
+    .tbl-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th { text-align:left; padding:10px 12px; background:#f8f8f8; border-bottom:2px solid #eee; font-size:11px; font-weight:700; color:#888; text-transform:uppercase; letter-spacing:0.04em; white-space:nowrap; }
+    td { padding:10px 12px; border-bottom:1px solid #f0f0f0; vertical-align:middle; }
+    tr:hover td { background:#fafafa; }
+    .badge { display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:600; }
+    .badge-ok { background:#f0fdf4; color:#16a34a; border:1px solid #bbf7d0; }
+    .badge-skip { background:#f9fafb; color:#9ca3af; border:1px solid #e5e7eb; }
+    .badge-fail { background:#fff0f0; color:#dc2626; border:1px solid #fca5a5; }
+    .empty { padding:28px 0; text-align:center; color:#888; }
+    @media (max-width: 900px) {
+      .filters, .summary { grid-template-columns:1fr; }
+      nav { padding: 0 18px; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <span class="nav-logo">HubSpot App</span>
+    <div class="nav-links">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/associate">Associate Records</a>
+      <a href="/associate/reports">Reports</a>
+      <a href="/logout">Sign out</a>
+    </div>
+  </nav>
+
+  <main>
+    <h1>Association Reports</h1>
+    <p class="sub">Filter completed runs by date or by result type.</p>
+
+    <div class="card">
+      <div class="card-title">Filters</div>
+      <form method="GET" action="/associate/reports">
+        <div class="filters">
+          <div class="field">
+            <label>Name search</label>
+            <input type="text" name="name" value="<%= filters.name %>" placeholder="Contact -> Deal" />
+          </div>
+          <div class="field">
+            <label>From date</label>
+            <input type="date" name="fromDate" value="<%= filters.fromDate %>" />
+          </div>
+          <div class="field">
+            <label>To date</label>
+            <input type="date" name="toDate" value="<%= filters.toDate %>" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Apply filters</button>
+          <a href="/associate/reports" class="btn btn-secondary">Reset</a>
+        </div>
+      </form>
+    </div>
+
+    <div class="summary">
+      <div class="metric">
+        <div class="metric-value"><%= summary.total %></div>
+        <div class="metric-label">Runs</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value"><%= summary.associated %></div>
+        <div class="metric-label">Associated</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value"><%= summary.notMatched %></div>
+        <div class="metric-label">Not matched</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value"><%= summary.failed %></div>
+        <div class="metric-label">Failed</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Filtered runs</div>
+      <% if (!logs.length) { %>
+        <div class="empty">No runs match the selected filters.</div>
+      <% } else { %>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Association name</th>
+              <th>Objects</th>
+              <th>Label</th>
+              <th>Match property</th>
+              <th>Date</th>
+              <th>Associated</th>
+              <th>Not matched</th>
+              <th>Failed</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% logs.forEach(log => { %>
+              <tr>
+                <td><strong><%= log.associationName || 'Unnamed association' %></strong></td>
+                <td><%= log.fromObject %> → <%= log.targetObject %></td>
+                <td><%= log.labelName %></td>
+                <td><%= log.matchProperty %></td>
+                <td><%= new Date(log.createdAt).toLocaleString() %></td>
+                <td><span class="badge badge-ok"><%= log.totalMatched || 0 %></span></td>
+                <td><span class="badge badge-skip"><%= log.totalSkipped || 0 %></span></td>
+                <td><span class="badge badge-fail"><%= log.totalFailed || 0 %></span></td>
+                <td><a class="btn btn-secondary" href="/associate/log/<%= log._id %>">Open</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% } %>
+    </div>
+  </main>
+</body>
+</html>
